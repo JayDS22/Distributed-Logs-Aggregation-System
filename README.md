@@ -257,7 +257,7 @@ The ingestion pipeline is a classic worker-pool over a buffered channel:
 ## Alerting flow
 
 ```
-mongo change stream  ─►  rule evaluator  ─►  circuit breaker  ─►  webhook
+mongo change stream  ─  rule evaluator  ─  circuit breaker  ─  webhook
         │                      │                    │
         │                      │                    └─ trips after 5 consecutive failures, half-opens after 20s
         │                      │
@@ -365,4 +365,4 @@ MIT — see [LICENSE](LICENSE).
 
 **Jay Guwalani** — [github.com/JayDS22](https://github.com/JayDS22)
 
-PRs welcome. If this saved you time, ⭐ the repo.
+PRs welcome. If this saved you time,  the repo.
