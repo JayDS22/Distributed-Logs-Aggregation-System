@@ -30,29 +30,18 @@
 
 ```mermaid
 flowchart LR
-    subgraph SRC[Log Sources]
-        S1[1000+ microservices]
-        S2[k8s pods]
-        S3[Lambda / edge]
-    end
-    subgraph ING[Ingestion Go]
-        I[Worker pool<br/>Buffered channels<br/>Batch 100/req<br/>Dedupe + schema<br/>HPA on queue depth]
-    end
-    subgraph DB[MongoDB sharded]
-        M[Time-series collection<br/>Hashed shard: source_id + timestamp<br/>TTL retention, compound indexes]
-    end
-    subgraph AN[Analytics Layer]
-        A[$facet pipelines<br/>Materialized hourly/daily<br/>Redis cache: -65% reads]
-    end
-    subgraph ALERT[Change-stream Alerter]
-        AL[Regex rule eval<br/>Circuit breaker<br/>Slack / PagerDuty fanout<br/>&lt;200ms end-to-end]
-    end
-    subgraph OUT[Outputs / Sinks]
-        O[Grafana, Slack webhooks<br/>PagerDuty, S3 backups]
-    end
-    SRC --> ING --> DB
-    DB --> AN --> OUT
-    DB --> ALERT --> OUT
+    src["Log Sources<br/>1000+ microservices<br/>k8s pods<br/>Lambda / edge"]
+
+    src --> ing["Ingestion (Go)<br/>Worker pool · Buffered channel<br/>Batch (100 per request) · Dedupe + schema<br/>HPA on queue-depth"]
+
+    ing --> mongo["MongoDB (sharded)<br/>Time-series collection<br/>Hashed shard: source_id + timestamp<br/>TTL retention · Compound indexes"]
+
+    mongo --> alert["Change-stream alerter<br/>Regex rule eval<br/>Circuit breaker<br/>Slack / PagerDuty fanout<br/>under 200ms end-to-end"]
+
+    mongo --> ana["Analytics layer<br/>$facet pipelines<br/>Materialized hourly / daily<br/>Redis cache (65% fewer reads)"]
+
+    alert --> sinks["Outputs / Sinks<br/>Grafana<br/>Slack webhooks<br/>PagerDuty<br/>S3 backups"]
+    ana --> sinks
 ```
 
 A live interactive version of this diagram (with hover tooltips per stage) is bundled in the demo at [`/demo/index.html`](./demo/index.html).
