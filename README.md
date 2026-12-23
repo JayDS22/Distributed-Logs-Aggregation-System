@@ -28,39 +28,20 @@
 
 ## Architecture
 
-```
-                                                          ┌────────────────────┐
-                                                          │   Outputs / Sinks  │
- ┌────────────────┐    ┌──────────────────┐               │                    │
- │  Log Sources   │    │  Ingestion (Go)  │               │  • Grafana         │
- │                │    │                  │               │  • Slack webhooks  │
- │  • 1000+ μsvcs ├───►│  Worker pool     ├──┐            │  • PagerDuty       │
- │  • k8s pods    │    │  Buffered chan   │  │            │  • S3 backups      │
- │  • Lambda/edge │    │  Batch (100/req) │  │            └─────────▲──────────┘
- └────────────────┘    │  Dedupe + schema │  │                      │
-                       │  HPA on q-depth  │  │                      │
-                       └──────┬───────────┘  │                      │
-                              │              │                      │
-                              ▼              ▼                      │
-                       ┌─────────────────────────────┐    ┌─────────┴──────────┐
-                       │     MongoDB (sharded)       │    │  Analytics layer   │
-                       │                             │    │                    │
-                       │  • Time-series collection   │    │  • $facet pipelines│
-                       │  • Hashed shard:            ├───►│  • Materialized    │
-                       │    source_id + timestamp    │    │    hourly/daily    │
-                       │  • TTL retention            │    │  • Redis cache     │
-                       │  • Compound indexes         │    │    (-65% reads)    │
-                       └──────────────┬──────────────┘    └─────────┬──────────┘
-                                      │                             │
-                                      ▼                             │
-                       ┌─────────────────────────────┐               │
-                       │     Change-stream alerter   │               │
-                       │                             │               │
-                       │  • Regex rule eval          ├───────────────┘
-                       │  • Circuit breaker          │
-                       │  • Slack / PagerDuty fanout │
-                       │  • <200ms end-to-end        │
-                       └─────────────────────────────┘
+```mermaid
+flowchart LR
+    src["Log Sources<br/>1000+ microservices<br/>k8s pods<br/>Lambda / edge"]
+
+    src --> ing["Ingestion (Go)<br/>Worker pool · Buffered channel<br/>Batch (100 per request) · Dedupe + schema<br/>HPA on queue-depth"]
+
+    ing --> mongo["MongoDB (sharded)<br/>Time-series collection<br/>Hashed shard: source_id + timestamp<br/>TTL retention · Compound indexes"]
+
+    mongo --> alert["Change-stream alerter<br/>Regex rule eval<br/>Circuit breaker<br/>Slack / PagerDuty fanout<br/>under 200ms end-to-end"]
+
+    mongo --> ana["Analytics layer<br/>$facet pipelines<br/>Materialized hourly / daily<br/>Redis cache (65% fewer reads)"]
+
+    alert --> sinks["Outputs / Sinks<br/>Grafana<br/>Slack webhooks<br/>PagerDuty<br/>S3 backups"]
+    ana --> sinks
 ```
 
 A live interactive version of this diagram (with hover tooltips per stage) is bundled in the demo at [`/demo/index.html`](./demo/index.html).
